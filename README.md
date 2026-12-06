@@ -33,6 +33,7 @@ The plan is loaded **once per school account**; filtering by class happens on th
 [Set up](#set-up) ·
 [Entities](#entities) ·
 [Dashboard card](#dashboard-card) ·
+[Displays and other devices](#displays-and-other-devices) ·
 [Action `get_entries`](#action-dsb_vertretungsplanget_entries) ·
 [Troubleshooting & FAQ](#troubleshooting--faq) ·
 [For developers](#for-developers)
@@ -41,6 +42,7 @@ The plan is loaded **once per school account**; filtering by class happens on th
 ## What you get
 
 - **One card per child.** A dashboard card with a visual editor shows the substitutions for one class. It ships with the integration; no second repository and no manual resource entry.
+- **A sensor per class.** Enter your children's classes in the options and each gets a sensor with its entries in the attributes, readable by devices such as an ESPHome display.
 - **Notifications per class.** The action `dsb_vertretungsplan.get_entries` returns the entries of the coming days for one class, ready for a morning notification.
 - **Calendar.** The next substitution as a calendar event, for the calendar card and calendar triggers.
 - **Reliable data.** Uses the same API as the DSBmobile app, no web scraping. When DSB is unreachable, the last good plan is kept and the entities become *unavailable* instead of dropping to 0. An empty plan during the holidays is a valid state.
@@ -98,6 +100,7 @@ Under **Configure** you can change later:
 |------------------|---------|-------------------------------------------------------------|
 | Preview in days  | 3       | The sensor contains entries from today up to N days ahead   |
 | Polling interval | 30 min  | How often DSB is queried (minimum 5 min)                    |
+| Classes          | empty   | One sensor per class with its entries, e.g. `08b` and `05a` for two children (see [Displays and other devices](#displays-and-other-devices)) |
 
 ## Entities
 
@@ -106,6 +109,7 @@ All entities belong to the device "DSBmobile *user ID*". Entity IDs below are th
 | Entity                                    | State                                    | Attributes                                                   |
 |-------------------------------------------|------------------------------------------|--------------------------------------------------------------|
 | `sensor.dsbmobile_<id>_vertretungsplan`   | number of entries (all classes, N days)  | `days` (per day: `date`, `day_label`, `count`, `info`), `classes` (all classes that have entries), `plan_days`, `plan_updated`, `from`, `to`, `days_ahead` |
+| `sensor.dsbmobile_<id>_vertretungen_<class>` | number of entries for the class (N days) | `class_name`, `rows` (entries as text lines), `entries`, `days`, `plan_updated` – one per class from the options |
 | `calendar.dsbmobile_<id>_vertretungsplan` | next entry as an all-day event           | for the calendar card and calendar triggers                  |
 | `sensor.dsbmobile_<id>_planstand`         | time the plan was last published         |                                                              |
 | `sensor.dsbmobile_<id>_nachrichten`       | number of news items                     | `news`                                                       |
@@ -160,6 +164,37 @@ class: "08b"
 | `show_footer`      | `true`               | show the plan timestamp at the bottom                                     |
 | `compact`          | `false`              | lesson, type and subject only                                             |
 | `merge_lessons`    | `true`               | show consecutive lessons with identical content as one row (`5-6. Std`)   |
+
+## Displays and other devices
+
+Devices that read Home Assistant entities, such as an ESPHome display, cannot call the action or the websocket command. For them, enter the classes under **Settings** > **Devices & services** > **DSB Vertretungsplan** > **Configure** > **Classes** (one field per class, e.g. `08b` and `05a`). Each class gets a sensor `sensor.dsbmobile_<id>_vertretungen_<class>` (with an English UI: `..._substitutions_<class>`):
+
+| Attribute      | Content |
+|----------------|---------|
+| state          | number of entries for the class from today up to N days |
+| `class_name`   | the class as entered |
+| `rows`         | the entries as text, one per line: `date\|lesson\|type\|subject\|room\|text`. Changed values read `old → new`. Meant for ESPHome, which receives every attribute as a string |
+| `entries`      | the same entries as a list (`date`, `lesson`, `type`, `subject`, `room`, `text`, `changes`), for templates |
+| `days`         | per plan day: `date`, `day_label`, `count` for the class, `info` |
+| `plan_updated` | time the plan was published |
+
+```text
+2026-12-08|2|Entfall|Ma||
+2026-12-08|5|Vertretung|De → En|A101|Buch mitbringen
+2026-12-09|3|Raum-Vtr.|Bio|B202 → C3|
+```
+
+In ESPHome:
+
+```yaml
+text_sensor:
+  - platform: homeassistant
+    id: substitutions
+    entity_id: sensor.dsbmobile_123456_vertretungen_08b
+    attribute: rows
+```
+
+Merged classes such as `08abc` count for `08b`. Removing a class in the options removes its sensor. The `rows`, `entries` and `days` attributes are not written to the recorder.
 
 ## Action `dsb_vertretungsplan.get_entries`
 

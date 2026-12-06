@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- New option **Classes**: one sensor per class (`sensor.dsbmobile_<id>_vertretungen_<class>`) with its entries in the attributes – `rows` as text lines for ESPHome displays, `entries` as a list, `days` with counts per day. Made for devices that cannot call the action, e.g. a display in each child's room. Removing a class removes its sensor; the entry attributes are kept out of the recorder.
+
 ## 1.2.4
 
 - README: the disclaimer says that the integration uses the undocumented API of the DSBmobile app.
