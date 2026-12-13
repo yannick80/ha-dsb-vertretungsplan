@@ -159,6 +159,8 @@ async def test_get_entries_without_entry(hass: HomeAssistant, mock_client: Async
 async def test_update_failure_keeps_data_and_marks_unavailable(
     hass: HomeAssistant, mock_client: AsyncMock, freezer: FrozenDateTimeFactory
 ) -> None:
+    # Noon: the ticks below must not cross midnight, or today's entries drop out.
+    freezer.move_to(dt_util.now().replace(hour=12, minute=0))
     await _setup(hass, _entry())
     assert hass.states.get(PLAN).state == "3"
 
