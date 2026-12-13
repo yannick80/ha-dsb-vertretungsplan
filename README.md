@@ -7,14 +7,14 @@
   <a href="https://github.com/yannick80/ha-dsb-vertretungsplan/releases/latest">
     <img alt="Latest release" src="https://img.shields.io/github/v/release/yannick80/ha-dsb-vertretungsplan?label=release"/>
   </a>
-  <a href="https://github.com/yannick80/ha-dsb-vertretungsplan/releases">
-    <img alt="Downloads" src="https://img.shields.io/github/downloads/yannick80/ha-dsb-vertretungsplan/total.svg"/>
-  </a>
   <a href="https://www.home-assistant.io">
     <img alt="HA 2025.1+" src="https://img.shields.io/badge/HA-2025.1%2B-blue.svg"/>
   </a>
   <a href="https://github.com/yannick80/ha-dsb-vertretungsplan/actions/workflows/validate.yml">
     <img alt="Validate" src="https://img.shields.io/github/actions/workflow/status/yannick80/ha-dsb-vertretungsplan/validate.yml?branch=main&label=validate"/>
+  </a>
+  <a href="https://github.com/yannick80/ha-dsb-vertretungsplan/releases">
+    <img alt="Downloads" src="https://img.shields.io/github/downloads/yannick80/ha-dsb-vertretungsplan/total.svg"/>
   </a>
   <a href="LICENSE">
     <img alt="License" src="https://img.shields.io/github/license/yannick80/ha-dsb-vertretungsplan.svg"/>
