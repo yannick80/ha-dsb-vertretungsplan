@@ -21,6 +21,7 @@ from .const import (
     ATTR_DAYS,
     ATTR_DAYS_AHEAD,
     ATTR_DOCUMENTS,
+    ATTR_ENTRIES,
     ATTR_NEWS,
     ATTR_PLAN_DAYS,
     ATTR_PLANS,
@@ -174,15 +175,17 @@ class DSBClassSensor(DSBEntity, SensorEntity):
     Made for devices that can only read a state and its attributes, such as
     an ESPHome display: `rows` holds the entries as plain text lines
     (date|lesson|type|subject|room|text), because ESPHome receives every
-    attribute as a string. `entries` has the same as a list for templates.
-    One class has few entries, so this stays far below the 16 kB limit.
+    attribute as a string. `entries` has the complete entries, in the same
+    format as the action `get_entries`. A single class has few of them, and
+    they are not recorded, so the 16 kB limit that keeps entries out of the
+    school-wide sensor does not matter here.
     """
 
     _attr_icon = "mdi:school"
     _attr_state_class = SensorStateClass.MEASUREMENT
     _attr_translation_key = "class_plan"
     # The entries change with every plan; keep them out of the recorder.
-    _unrecorded_attributes = frozenset({ATTR_ROWS, "entries", ATTR_DAYS})
+    _unrecorded_attributes = frozenset({ATTR_ROWS, ATTR_ENTRIES, ATTR_DAYS})
 
     def __init__(self, coordinator: DSBCoordinator, class_name: str) -> None:
         super().__init__(coordinator, f"class_{normalize_class(class_name)}")
@@ -203,20 +206,9 @@ class DSBClassSensor(DSBEntity, SensorEntity):
         return {
             "class_name": self._class_name,
             ATTR_ROWS: "\n".join(_row(e) for e in entries),
-            "entries": [
-                {
-                    "date": e.day.isoformat() if e.day else None,
-                    "lesson": e.lesson,
-                    "type": e.type,
-                    "subject": e.subject,
-                    "room": e.room,
-                    "text": e.text,
-                    "changes": dict(e.changes),
-                }
-                for e in entries
-            ],
+            ATTR_ENTRIES: [e.as_dict() for e in entries],
             ATTR_DAYS: [
-                {k: v for k, v in day.items() if k != "entries"}
+                {k: v for k, v in day.items() if k != ATTR_ENTRIES}
                 for day in self.coordinator.grouped(self._class_name)
             ],
             "plan_updated": updated.isoformat() if updated else None,

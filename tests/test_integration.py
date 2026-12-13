@@ -384,15 +384,18 @@ async def test_class_sensors(hass: HomeAssistant, mock_client: AsyncMock) -> Non
         f"{today.isoformat()}|3|Entfall|Ma||\n"  # date|lesson|type|subject|room|text
         f"{tomorrow.isoformat()}|6|Raum-Vtr.|Ph|Ph2 → Ph1|"
     )
-    assert attrs["entries"][1] == {
-        "date": tomorrow.isoformat(),
-        "lesson": "6",
-        "type": "Raum-Vtr.",
-        "subject": "Ph",
-        "room": "Ph1",
-        "text": "",
-        "changes": {"room": "Ph2"},
-    }
+    # complete entries, the same format as the action
+    response = await hass.services.async_call(
+        DOMAIN,
+        SERVICE_GET_ENTRIES,
+        {"class_name": "08b"},
+        blocking=True,
+        return_response=True,
+    )
+    assert attrs["entries"] == response["entries"]
+    assert attrs["entries"][0]["teacher"] == "Müller"
+    assert attrs["entries"][1]["classes"] == "08abc"
+    assert attrs["entries"][1]["changes"] == {"room": "Ph2"}
     assert [d["count"] for d in attrs["days"]] == [1, 1]
     assert attrs["days"][0]["info"] == ["Kein Mensabetrieb"]
     assert "entries" not in attrs["days"][0]

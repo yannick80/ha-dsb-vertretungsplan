@@ -118,7 +118,7 @@ All entities belong to the device "DSBmobile *user ID*". Entity IDs below are th
 | `sensor.dsbmobile_<id>_plane`             | number of plans (diagnostic)             | `plans`, `plan_days`, `errors`                               |
 | `sensor.dsbmobile_<id>_letzte_abfrage`    | last successful poll (diagnostic)        |                                                              |
 
-`days` contains **every plan day inside the window**, including days without entries (`count: 0`). The entries themselves are deliberately not exposed as attributes: the plan of a whole school quickly exceeds the 16 kB Home Assistant allows for state attributes. The card fetches entries through the websocket command `dsb_vertretungsplan/entries`, automations through the action `dsb_vertretungsplan.get_entries` (see below). An entry looks like this:
+`days` contains **every plan day inside the window**, including days without entries (`count: 0`). The entries themselves are deliberately not exposed as attributes of this sensor: the plan of a whole school quickly exceeds the 16 kB Home Assistant allows for state attributes. The card fetches entries through the websocket command `dsb_vertretungsplan/entries`, automations through the action `dsb_vertretungsplan.get_entries` (see below). The class sensors do contain the entries of their class. An entry looks like this:
 
 ```yaml
 date: "2026-10-19"
@@ -176,7 +176,7 @@ Devices that read Home Assistant entities, such as an ESPHome display, cannot ca
 | state          | number of entries for the class from today up to N days |
 | `class_name`   | the class as entered |
 | `rows`         | the entries as text, one per line: `date\|lesson\|type\|subject\|room\|text`. Changed values read `old → new`. Meant for ESPHome, which receives every attribute as a string |
-| `entries`      | the same entries as a list (`date`, `lesson`, `type`, `subject`, `room`, `text`, `changes`), for templates |
+| `entries`      | the complete entries as a list, in the same format as under [Entities](#entities) (with `substitute`, `teacher`, `classes`, `columns`, …), for templates |
 | `days`         | per plan day: `date`, `day_label`, `count` for the class, `info` |
 | `plan_updated` | time the plan was published |
 
