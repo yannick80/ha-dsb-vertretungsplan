@@ -34,6 +34,7 @@ The plan is loaded **once per school account**; filtering by class happens on th
 [Entities](#entities) ·
 [Dashboard card](#dashboard-card) ·
 [Displays and other devices](#displays-and-other-devices) ·
+[Notification](#notification-about-new-substitutions) ·
 [Action `get_entries`](#action-dsb_vertretungsplanget_entries) ·
 [Troubleshooting & FAQ](#troubleshooting--faq) ·
 [For developers](#for-developers)
@@ -141,20 +142,21 @@ The integration ships its own dashboard card and registers it automatically as a
 
 1. Open a dashboard, select the pencil, then **Add card**.
 2. Search for **DSB Vertretungsplan**.
-3. Pick the sensor and the class. For a second child, add the card again with another class; both read the same sensor.
+3. Pick the sensor of the class, for example **Vertretungen 08b**. It exists once the class is entered under **Classes** in the [options](#set-up). For a second child, add the card again with the other class sensor.
 
 In YAML:
 
 ```yaml
 type: custom:dsb-vertretungsplan-card
-entity: sensor.dsbmobile_123456_vertretungsplan
-class: "08b"
+entity: sensor.dsbmobile_123456_vertretungen_08b
 ```
+
+Without a class sensor, or for the whole school, pick the sensor **Vertretungsplan** instead. The card then has the field **Class**; leave it empty to see every class. Existing cards with `class` keep working.
 
 | Option             | Default              | Meaning                                                                   |
 |--------------------|----------------------|---------------------------------------------------------------------------|
-| `entity`           |                      | the "Vertretungsplan" sensor (required)                                   |
-| `class`            | empty                | class, e.g. `08b` or `8b`; merged classes such as `08abc` match. Empty = whole school |
+| `entity`           |                      | a class sensor ("Vertretungen …") or the "Vertretungsplan" sensor (required) |
+| `class`            | empty                | only with the "Vertretungsplan" sensor: class, e.g. `08b` or `8b`; merged classes such as `08abc` match. Empty = whole school |
 | `title`            | "Klasse …"           | custom title                                                              |
 | `icon`             | `mdi:school-outline` | header icon                                                               |
 | `days`             | 0                    | number of days; 0 = window of the integration                             |
@@ -195,6 +197,40 @@ text_sensor:
 ```
 
 Merged classes such as `08abc` count for `08b`. Removing a class in the options removes its sensor. The `rows`, `entries` and `days` attributes are not written to the recorder.
+
+## Notification about new substitutions
+
+With a class sensor, an automation can report only what is **new**: it compares the entries before and after each change. Set your class sensor and your notify action:
+
+```yaml
+alias: New substitutions 08b
+triggers:
+  - trigger: state
+    entity_id: sensor.dsbmobile_123456_vertretungen_08b
+    attribute: rows
+variables:
+  old: "{{ (trigger.from_state.attributes.get('rows') or '').splitlines() if trigger.from_state else [] }}"
+  new: "{{ (trigger.to_state.attributes.get('rows') or '').splitlines() | reject('in', old) | list if trigger.to_state else [] }}"
+conditions:
+  - "{{ trigger.from_state is not none and trigger.from_state.state not in ['unavailable', 'unknown'] }}"
+  - "{{ new | count > 0 }}"
+actions:
+  - action: notify.mobile_app_phone
+    data:
+      title: New substitutions 08b
+      message: |-
+        {% for row in new -%}
+        {% set f = row.split('|') -%}
+        {{ strptime(f[0], '%Y-%m-%d').strftime('%d.%m.') }} {{ f[1] }}. Std: {{ f[2:] | select | join(' · ') }}
+        {% endfor %}
+mode: queued
+```
+
+The message reads, for example, `14.12. 1. Std: Vertretung · D · C3.03`, one line per entry.
+
+- Withdrawn entries and days that have passed do not notify. A changed entry (another room, for example) counts as new.
+- Entries are reported once their day is inside the preview window (**Preview in days**).
+- Entries published while DSB is unreachable or Home Assistant restarts are not reported.
 
 ## Action `dsb_vertretungsplan.get_entries`
 
@@ -262,6 +298,7 @@ logger:
 pip install -r requirements-test.txt
 ruff check custom_components tests scripts
 pytest tests/
+node --test tests/*.mjs      # dashboard card
 ```
 
 See [CHANGELOG.md](CHANGELOG.md) for what changed.

@@ -293,7 +293,7 @@ async def test_websocket_entries(
     hass: HomeAssistant, mock_client: AsyncMock, hass_ws_client
 ) -> None:
     """The card's websocket command returns filtered entries."""
-    await _setup(hass, _entry())
+    await _setup(hass, _entry(classes=["08b"]))
     ws = await hass_ws_client(hass)
 
     await ws.send_json(
@@ -306,7 +306,20 @@ async def test_websocket_entries(
     assert msg["result"]["classes"] == ["05a", "08a", "08b", "08c"]
     assert msg["result"]["plan_updated"] is not None
 
-    await ws.send_json({"id": 2, "type": "dsb_vertretungsplan/entries", "entity_id": "sensor.nope"})
+    # The card may point at a class sensor just as well.
+    await ws.send_json(
+        {
+            "id": 2,
+            "type": "dsb_vertretungsplan/entries",
+            "entity_id": CLASS_08B,
+            "class_name": "08b",
+        }
+    )
+    msg = await ws.receive_json()
+    assert msg["success"]
+    assert msg["result"]["count"] == 2
+
+    await ws.send_json({"id": 3, "type": "dsb_vertretungsplan/entries", "entity_id": "sensor.nope"})
     msg = await ws.receive_json()
     assert not msg["success"]
     assert msg["error"]["code"] == "not_found"
