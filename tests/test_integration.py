@@ -417,3 +417,20 @@ async def test_class_sensors_follow_options(hass: HomeAssistant, mock_client: As
     assert hass.states.get(CLASS_08B) is None
     assert er.async_get(hass).async_get(CLASS_08B) is None
     assert hass.states.get(CLASS_05A).state == "1"
+
+
+async def test_last_class_can_be_removed(hass: HomeAssistant, mock_client: AsyncMock) -> None:
+    """The frontend omits an emptied list; the old classes must not come back."""
+    entry = _entry(classes=["08b"])
+    await _setup(hass, entry)
+    assert hass.states.get(CLASS_08B) is not None
+
+    result = await hass.config_entries.options.async_init(entry.entry_id)
+    key = next(k for k in result["data_schema"].schema if k == CONF_CLASSES)
+    assert key.description == {"suggested_value": ["08b"]}  # still shown in the form
+    await hass.config_entries.options.async_configure(
+        result["flow_id"], {CONF_DAYS_AHEAD: 3, CONF_SCAN_INTERVAL_MINUTES: 30}
+    )
+    await hass.async_block_till_done()
+    assert entry.options[CONF_CLASSES] == []
+    assert er.async_get(hass).async_get(CLASS_08B) is None

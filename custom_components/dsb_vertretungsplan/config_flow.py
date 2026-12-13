@@ -73,7 +73,12 @@ def _options_schema(defaults: Mapping[str, Any]) -> vol.Schema:
                 CONF_SCAN_INTERVAL_MINUTES,
                 default=defaults.get(CONF_SCAN_INTERVAL_MINUTES, DEFAULT_SCAN_INTERVAL_MINUTES),
             ): _number(MIN_SCAN_INTERVAL_MINUTES, MAX_SCAN_INTERVAL_MINUTES, "min"),
-            vol.Optional(CONF_CLASSES, default=list(defaults.get(CONF_CLASSES, []))): _CLASSES,
+            # A suggestion, not a default: the frontend leaves an emptied list
+            # out, and a default would bring the removed classes back.
+            vol.Optional(
+                CONF_CLASSES,
+                description={"suggested_value": list(defaults.get(CONF_CLASSES, []))},
+            ): _CLASSES,
         }
     )
 

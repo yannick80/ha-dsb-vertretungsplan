@@ -1,8 +1,9 @@
 # Changelog
 
-## Unreleased
+## 1.3.0
 
 - New option **Classes**: one sensor per class (`sensor.dsbmobile_<id>_vertretungen_<class>`) with its entries in the attributes – `rows` as text lines for ESPHome displays, `entries` as a list, `days` with counts per day. Made for devices that cannot call the action, e.g. a display in each child's room. Removing a class removes its sensor; the entry attributes are kept out of the recorder.
+- Plans that abbreviate the class column as "Kl." are recognised: the list of classes is filled again, and filtering by a whole grade (`08`) works.
 
 ## 1.2.4
 
